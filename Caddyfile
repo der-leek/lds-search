@@ -1,0 +1,10 @@
+:80 {
+    # Route API requests to Backend
+    handle /api/* {
+        uri strip_prefix /api
+        reverse_proxy backend:8000
+    }
+
+    # Serve Frontend
+    reverse_proxy frontend:80
+}
