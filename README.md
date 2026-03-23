@@ -18,9 +18,9 @@ Building this search engine was a fulfilling learning experience that taught me 
     - Semantic search through NextPlaid.
     - Deployment as a portable `docker-compose` application.
 
-Explanations of failover strategy, scaling characteristics, performance characteristics, authentication, concurrency, etc. can be found in the [System Design](#system-design) sectionm, and explanations of the data model, in addition to the technology behind NextPlaid, can be found in the [Data Modeling](#data-modeling) section.
+Explanations of failover strategy, scaling characteristics, performance characteristics, authentication, concurrency, etc. can be found in the [System Design](#system-design) section, and explanations of the data model, in addition to the technology behind NextPlaid, can be found in the [Data Modeling](#data-modeling) section.
 
-![](images/lds-search.png)
+![](images/lds-search.gif)
 
 ### Worklog
 
@@ -155,6 +155,8 @@ PLAID stands for **P**erformance-optimized **LA**te **I**nteraction **D**river. 
 2. Take the maximally similar document token for each query token, then sum (MaxSim)
 3. Rank and return documents based on their MaxSim score
 
+![MaxSim](https://cdn.prod.website-files.com/6668dab2882cdb0ec42fe47e/698b470f04f0605a5d717966_30b4504e.png)
+
 This project makes use of a recent open-source contribution, LightOn's NextPlaid, that builds on the idea of PLAID and optimizes it for production scenarios.
 
 ### NextPlaid
@@ -166,22 +168,22 @@ Performing MaxSim search over billions of tokens across millions of documents is
 1. The system encodes each semantically meaningful token in each document through a late-interaction model like ColBERT. These embeddings are clustered via K-means.
 2. To reduce embedding size, NextPlaid stores only compressed token residual (centroid vector - token vector) for each token.
 
-![](images/nextplaid_embeddings.png)
+![Embedding Representation](https://cdn.prod.website-files.com/6668dab2882cdb0ec42fe47e/698b470f04f0605a5d71796f_6cb939b0.png)
 
-3. Finally, to link documents to centroids, the system generates an IVF index mapping between cluster centroid vectors and a list of document IDs.
+1. Finally, to link documents to centroids, the system generates an IVF index mapping between cluster centroid vectors and a list of document IDs.
 
-![](images/nextplaid_structure.png)
+![NextPlaid Structure](https://cdn.prod.website-files.com/6668dab2882cdb0ec42fe47e/698b470f04f0605a5d717963_70bb8159.png)
 
-4. For each query, NextPlaid performs a two-level search: first among centroids to filter a subset of the database which might contain relevant documents, then through all token vectors in the centroid.
+1. For each query, NextPlaid performs a two-level search: first among centroids to filter a subset of the database which might contain relevant documents, then through all token vectors in the centroid.
 
-![](images/nextplaid_querying.png)
+![NextPlaid Querying](https://cdn.prod.website-files.com/6668dab2882cdb0ec42fe47e/698b470f04f0605a5d71796c_40e515d6.png)
 
-5. Additionally, NextPlaid supports SQLite filtering to allow for more granular search. 
+1. Additionally, NextPlaid supports SQLite filtering to allow for more granular search. 
 
-![](images/nextplaid_filtering.png)
+![NextPlaid Filtering](https://cdn.prod.website-files.com/6668dab2882cdb0ec42fe47e/698b470f04f0605a5d717975_ca789c08.png)
 
-6. To maximize throughput, NextPlaid is built on a Rust-based, CPU-optimized framework, and an ONNX runtime is bundled into the container to natively support query encoding. Furthermore, vector indices are memory-mapped from disk, meaning that **the entire database does not need to be loaded in memory** during operation.
-7. This system is optimized for concurrency but does not natively support horizontal scaling. For truly massive information stores, documents must be manually distributed between db nodes, and queries must be processed using federated search. This is a significant limitation of NextPlaid, but the massive improvement it provides over standard vector databases makes the inconvenience worth the effort.
+1. To maximize throughput, NextPlaid is built on a Rust-based, CPU-optimized framework, and an ONNX runtime is bundled into the container to natively support query encoding. Furthermore, vector indices are memory-mapped from disk, meaning that **the entire database does not need to be loaded in memory** during operation.
+2. This system is optimized for concurrency but does not natively support horizontal scaling. For truly massive information stores, documents must be manually distributed between db nodes, and queries must be processed using federated search. This is a significant limitation of NextPlaid, but the massive improvement it provides over standard vector databases makes the inconvenience worth the effort.
 
-![](images/nextplaid_runtime.png)
+![NextPlaid Runtime](https://cdn.prod.website-files.com/6668dab2882cdb0ec42fe47e/698b470f04f0605a5d717978_21ec3a10.png)
 
